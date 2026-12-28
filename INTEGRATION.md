@@ -5,6 +5,21 @@ Derived from the [Milkii integration process](https://github.com/mxmilkiib/mixxx
 This project consumes PRs. It does not rebase contributors' branches,
 maintain personal worktrees, push candidates or promote releases.
 
+## Where to change a setting
+
+| Change | Owner |
+| --- | --- |
+| Base branch, PRs, prerequisites and merge order | [Instance manifest](manifest.json), or another file selected with `--manifest` |
+| Upstream repository, accepted fields, validation and conflict handling | [Assembler](integrate.py) |
+| Local checkout and record location | The operator's `--output` argument, not the manifest |
+| Hosted runner, build flags, test timeout and package format | [GitHub workflow](.github/workflows/build.yml) |
+| Resolved commits and resulting source tree | Generated `revisions.json` in the run directory, never an input |
+
+To create another selection, change only the manifest. To run the same
+selection elsewhere, keep the manifest and change the execution environment.
+Two runs can resolve different commits if a branch or PR moves. Compare the
+revision records before attributing a difference to the machines.
+
 ## Instance
 
 The manifest alone selects a branch of `mixxxdj/mixxx` and an ordered list
