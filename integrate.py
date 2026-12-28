@@ -64,7 +64,7 @@ def integrate(manifest, output, upstream=UPSTREAM):
     for pr in revisions["pull_requests"]:
         print(f"Merging #{pr['number']} at {pr['sha']}", flush=True)
         git(
-            "-c", "user.name=Mixxx Custom Builds",
+            "-c", "user.name=mixxx-integrated-starter",
             "-c", "user.email=build@localhost",
             "merge", "--no-ff", "--no-edit", "--no-gpg-sign", pr["sha"],
         )
