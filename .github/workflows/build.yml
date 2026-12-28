@@ -1,0 +1,52 @@
+name: Build Mixxx
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GIT_PAGER: cat
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assemble selected revisions
+        run: python3 integrate.py --output runs/ci
+      - name: Record inputs even on merge failure
+        if: always() && hashFiles('runs/ci/revisions.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-revisions
+          path: runs/ci/revisions.json
+      - name: Install dependencies from the upstream base
+        working-directory: runs/ci/source
+        run: |
+          set -o pipefail
+          git show refs/remotes/origin/base:tools/debian_buildenv.sh | bash -e -s -- setup
+      - name: Configure
+        working-directory: runs/ci/source
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON -DINSTALL_USER_UDEV_RULES=OFF
+          -DDEBUG_ASSERTIONS_FATAL=OFF -DQML=ON
+      - name: Compile
+        working-directory: runs/ci/source
+        run: |
+          jobs=$(( $(nproc) - 2 ))
+          cmake --build build --parallel "$(( jobs > 0 ? jobs : 1 ))"
+      - name: Test
+        working-directory: runs/ci/source
+        run: ctest --test-dir build --no-tests=error --timeout 45 --output-on-failure
+      - name: Package
+        working-directory: runs/ci/source/build
+        run: cpack -G DEB
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unofficial-mixxx-ubuntu
+          path: runs/ci/source/build/*.deb
+          if-no-files-found: error
