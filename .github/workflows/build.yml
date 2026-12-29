@@ -7,6 +7,11 @@ on:
         default: 'manifest.json'
         required: true
         type: string
+      release:
+        description: 'Create a prerelease after a successful build'
+        default: true
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -22,7 +27,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Assemble selected revisions
-        run: python3 integrate.py --output runs/ci --manifest "${{ inputs.manifest || 'manifest.json' }}"
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+        run: python3 integrate.py --output runs/ci --manifest "$MANIFEST_INPUT"
       - name: Record inputs even on merge failure
         if: always() && hashFiles('runs/ci/revisions.json') != ''
         uses: actions/upload-artifact@v7
@@ -59,3 +66,83 @@ jobs:
           name: unofficial-mixxx-ubuntu-${{ inputs.manifest || 'manifest.json' }}
           path: runs/ci/source/build/*.deb
           if-no-files-found: error
+
+  release:
+    if: inputs.release == true
+    needs: ubuntu
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: unofficial-mixxx-ubuntu-${{ inputs.manifest || 'manifest.json' }}
+          path: release-assets/package
+      - uses: actions/download-artifact@v7
+        with:
+          name: source-revisions-${{ inputs.manifest || 'manifest.json' }}
+          path: release-assets/revisions
+      - name: Prepare release metadata
+        id: metadata
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import re
+
+          with open("release-assets/revisions/revisions.json", encoding="utf-8") as f:
+              revisions = json.load(f)
+
+          manifest = os.environ.get("MANIFEST_INPUT", "manifest.json")
+          slug = re.sub(r"[^A-Za-z0-9]+", "-", manifest).strip("-").lower() or "manifest"
+          run_id = os.environ["GITHUB_RUN_ID"]
+          timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+          base_short = revisions["base_sha"][:10]
+          tag = f"mixxx-integrated-{timestamp}-r{run_id}-{base_short}-{slug}"
+          title = f"Mixxx integrated test build {timestamp} ({slug})"
+          pull_requests = revisions.get("pull_requests", [])
+          pr_links = ", ".join(
+              f"[mixxxdj/mixxx#{pr['number']}](https://github.com/mixxxdj/mixxx/pull/{pr['number']})"
+              for pr in pull_requests
+          ) or "none"
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"
+          base_url = f"https://github.com/mixxxdj/mixxx/commit/{revisions['base_sha']}"
+
+          notes = f"""## Unofficial test build
+
+          This prerelease was built from upstream Mixxx plus the selected pull requests. It is not an official Mixxx release.
+
+          - Manifest: `{manifest}`
+          - Upstream base: `{revisions['base']}` at [`{revisions['base_sha']}`]({base_url})
+          - Result tree: `{revisions['tree']}`
+          - Build process commit: `{os.environ['GITHUB_SHA']}`
+          - Build run: [{run_id}]({run_url})
+          - Tests: CTest passed before packaging
+          - Pull requests: {pr_links}
+
+          The Git tag points at the build-process commit used for this workflow run. The exact assembled Mixxx inputs are recorded in `revisions.json`; the tag does not contain the assembled Mixxx source.
+          """
+          pathlib.Path("release-notes.md").write_text(notes, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"title={title}\n")
+          PY
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.metadata.outputs.tag }}
+          RELEASE_TITLE: ${{ steps.metadata.outputs.title }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            release-assets/package/*.deb \
+            release-assets/revisions/revisions.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$RELEASE_TITLE" \
+            --notes-file release-notes.md \
+            --prerelease

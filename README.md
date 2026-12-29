@@ -43,7 +43,10 @@ reports it as conflicting against that branch.
 Once the workflow is on the default branch, enable Actions and select
 **Actions > Build Mixxx > Run workflow**. The [Ubuntu workflow](.github/workflows/build.yml)
 uploads the source revisions and, after successful tests, a `.deb` for
-Ubuntu 26.04. This is a test build, not an official release. Use a disposable
+Ubuntu 26.04. By default it also creates a prerelease containing both files;
+disable the `release` input for an artifact-only build. The prerelease tag
+points at the build-process commit, while `revisions.json` records the exact
+Mixxx inputs. This is a test build, not an official release. Use a disposable
 environment for testing rather than replacing a working DJ setup.
 
 ## Run locally
