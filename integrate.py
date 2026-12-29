@@ -51,6 +51,14 @@ def integrate(manifest, output, upstream=UPSTREAM):
     numbers = [pr["number"] for pr in manifest["pull_requests"]]
     refs = [f"refs/pull/{n}/head:refs/remotes/origin/pr/{n}" for n in numbers]
     git("fetch", "--tags", "--refmap=", "origin", f"refs/heads/{base}:refs/remotes/origin/base", *refs)
+    # refs/pull/N/merge exists only while GitHub considers the PR mergeable;
+    # fetch it best-effort so the PR's own target branch can be located.
+    for n in numbers:
+        subprocess.run(
+            ["git", "-C", str(source), "fetch", "-q", "origin",
+             f"refs/pull/{n}/merge:refs/remotes/origin/pr/{n}/merge"],
+            check=False, capture_output=True,
+        )
     revisions = {
         "upstream": upstream,
         "base": base,
@@ -74,7 +82,10 @@ def integrate(manifest, output, upstream=UPSTREAM):
             print(f"Merging #{pr['number']} at {pr['sha']}", flush=True)
             git(*identity, "merge", "--no-ff", "--no-edit", "--no-gpg-sign", pr["sha"])
         else:
-            mb = git("merge-base", revisions["base_sha"], pr["sha"])
+            try:
+                mb = git("rev-parse", f"refs/remotes/origin/pr/{pr['number']}/merge^1")
+            except subprocess.CalledProcessError:
+                mb = git("merge-base", revisions["base_sha"], pr["sha"])
             pr["merge_base"] = mb
             commits = git("rev-list", "--reverse", "--no-merges",
                           f"{mb}..{pr['sha']}").splitlines()

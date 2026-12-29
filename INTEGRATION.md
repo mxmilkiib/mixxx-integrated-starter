@@ -38,11 +38,15 @@ the process creates an output directory.
 1. Create a fresh repository. Never reuse an earlier candidate.
 2. Fetch the branch, tags and `refs/pull/<number>/head` together. Resolve
    the commits once and record them in `revisions.json`.
-3. Start at the detached base commit. Apply each PR's own commits in order:
-   `merge-base(base, head)..head`, merge commits skipped, squashed into one
-   commit per PR. Set `"method": "merge"` on an entry to merge the head ref
-   instead - only suitable when the PR shares the manifest's base, since a
-   merge imports the PR's entire base divergence.
+3. Start at the detached base commit. Apply each PR's own commits in order,
+   squashed into one commit per PR. The commit range is measured from the
+   tip of the PR's own target branch (the first parent of
+   `refs/pull/<n>/merge`, falling back to `merge-base(base, head)` when the
+   merge ref is absent), so a PR that targets a different upstream branch
+   contributes only its own commits, not that branch's divergence. Merge
+   commits in the range are skipped. Set `"method": "merge"` on an entry to
+   merge the head ref instead - only suitable when the PR shares the
+   manifest's base, since a merge imports the PR's entire base divergence.
 4. Stop on the first error. On conflict, inspect the failed PR in the log
    and the local checkout if available. Change the selection or wait for
    an upstream fix, then start a new run. Never silently omit a PR.
