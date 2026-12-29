@@ -8,8 +8,9 @@ This repository contains the build process, not a copy of Mixxx.
 The repository uses two documentation files:
 
 - [INTEGRATION.md](INTEGRATION.md) - the shared process.
-- `HOST-<name>.md` - a local machine runbook, ignored by Git. Do not put
-  machine or person-specific paths, disks or history in the shared files.
+- `HOST-<hostname>.md` - a local machine runbook, ignored by Git. Copy
+  [HOST.example.md](HOST.example.md) to make one. Do not put machine or
+  person-specific paths, disks or history in the shared files.
 
 ## Choose the inputs
 
