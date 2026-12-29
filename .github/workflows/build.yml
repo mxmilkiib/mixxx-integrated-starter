@@ -1,6 +1,12 @@
 name: Build Mixxx
 on:
   workflow_dispatch:
+    inputs:
+      manifest:
+        description: 'Manifest file to assemble'
+        default: 'manifest.json'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,12 +22,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Assemble selected revisions
-        run: python3 integrate.py --output runs/ci
+        run: python3 integrate.py --output runs/ci --manifest "${{ inputs.manifest || 'manifest.json' }}"
       - name: Record inputs even on merge failure
         if: always() && hashFiles('runs/ci/revisions.json') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: source-revisions
+          name: source-revisions-${{ inputs.manifest || 'manifest.json' }}
           path: runs/ci/revisions.json
       - name: Install dependencies from the upstream base
         working-directory: runs/ci/source
@@ -50,6 +56,6 @@ jobs:
         run: cpack -G DEB
       - uses: actions/upload-artifact@v7
         with:
-          name: unofficial-mixxx-ubuntu
+          name: unofficial-mixxx-ubuntu-${{ inputs.manifest || 'manifest.json' }}
           path: runs/ci/source/build/*.deb
           if-no-files-found: error
