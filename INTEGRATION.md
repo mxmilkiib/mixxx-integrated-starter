@@ -39,12 +39,11 @@ the process creates an output directory.
 2. Fetch the branch, tags and `refs/pull/<number>/head` together. Resolve
    the commits once and record them in `revisions.json`.
 3. Start at the detached base commit. Apply each PR's own commits in order,
-   squashed into one commit per PR. The commit range is measured from the
-   tip of the PR's own target branch. All upstream branch heads are fetched;
-   each PR is measured against every tip and the branch leaving the fewest
-   commits unique to the PR head is treated as its base. A PR targeting a
-   different upstream branch therefore contributes only its own commits,
-   not that branch's divergence. Merge
+   squashed into one commit per PR. The commit range is measured from
+   `merge-base(base, head)`, so a stale PR targeting that base contributes
+   only its own commits. A selection is scoped to one upstream target branch.
+   Porting a PR created for another target branch is outside this process;
+   use a separate manifest with that branch as its base instead. Merge
    commits in the range are skipped. Set `"method": "merge"` on an entry to
    merge the head ref instead - only suitable when the PR shares the
    manifest's base, since a merge imports the PR's entire base divergence.

@@ -32,6 +32,12 @@ the current branch and PR heads, not the revisions from the previous run.
 Review the selected code before building. PRs can change between runs and
 can execute code during configuration, compilation and testing.
 
+The tracked [manifest.json](manifest.json) is currently scoped to upstream
+`main`. The shortlist entries targeting `2.6` are preserved separately in
+[manifest-2.6.json](manifest-2.6.json) rather than being ported onto `main`.
+PR #17139 targets `main` but is outside the active selection while GitHub
+reports it as conflicting against that branch.
+
 ## Run on GitHub
 
 Once the workflow is on the default branch, enable Actions and select
