@@ -51,7 +51,7 @@ class IntegrationTest(unittest.TestCase):
         self.manifest["pull_requests"] = [{"number": 10}, {"number": 20, "depends_on": [10]}]
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             self.assemble()
-        self.assertIn("could not apply", failure.exception.output)
+        self.assertIn("CONFLICT", failure.exception.output)
         record = json.loads((self.output / "revisions.json").read_text())
         self.assertEqual([pr["number"] for pr in record["pull_requests"]], [10, 20])
         self.assertNotIn("tree", record)
