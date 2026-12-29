@@ -55,7 +55,7 @@ def integrate(manifest, output, upstream=UPSTREAM):
     # it actually targets rather than the manifest base.
     git("fetch", "-q", "origin",
         "+refs/heads/*:refs/remotes/origin/upstream-heads/*")
-    pr_bases = git("for-each-ref", "--format=%(refname:strip=3)",
+    pr_bases = git("for-each-ref", "--format=%(refname:strip=4)",
                    "refs/remotes/origin/upstream-heads").splitlines()
     revisions = {
         "upstream": upstream,
