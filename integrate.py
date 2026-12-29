@@ -51,14 +51,12 @@ def integrate(manifest, output, upstream=UPSTREAM):
     numbers = [pr["number"] for pr in manifest["pull_requests"]]
     refs = [f"refs/pull/{n}/head:refs/remotes/origin/pr/{n}" for n in numbers]
     git("fetch", "--tags", "--refmap=", "origin", f"refs/heads/{base}:refs/remotes/origin/base", *refs)
-    # refs/pull/N/merge exists only while GitHub considers the PR mergeable;
-    # fetch it best-effort so the PR's own target branch can be located.
-    for n in numbers:
-        subprocess.run(
-            ["git", "-C", str(source), "fetch", "-q", "origin",
-             f"refs/pull/{n}/merge:refs/remotes/origin/pr/{n}/merge"],
-            check=False, capture_output=True,
-        )
+    # All upstream branch heads let each PR be measured against the branch
+    # it actually targets rather than the manifest base.
+    git("fetch", "-q", "origin",
+        "+refs/heads/*:refs/remotes/origin/upstream-heads/*")
+    pr_bases = git("for-each-ref", "--format=%(refname:strip=3)",
+                   "refs/remotes/origin/upstream-heads").splitlines()
     revisions = {
         "upstream": upstream,
         "base": base,
@@ -82,13 +80,17 @@ def integrate(manifest, output, upstream=UPSTREAM):
             print(f"Merging #{pr['number']} at {pr['sha']}", flush=True)
             git(*identity, "merge", "--no-ff", "--no-edit", "--no-gpg-sign", pr["sha"])
         else:
-            try:
-                mb = git("rev-parse", f"refs/remotes/origin/pr/{pr['number']}/merge^1")
-            except subprocess.CalledProcessError:
-                mb = git("merge-base", revisions["base_sha"], pr["sha"])
-            pr["merge_base"] = mb
-            commits = git("rev-list", "--reverse", "--no-merges",
-                          f"{mb}..{pr['sha']}").splitlines()
+            candidates = (
+                (
+                    b,
+                    git("rev-list", "--no-merges",
+                        f"refs/remotes/origin/upstream-heads/{b}..{pr['sha']}").splitlines(),
+                )
+                for b in pr_bases
+            )
+            pr_base, commits = min(candidates, key=lambda c: len(c[1]))
+            pr["pr_base"] = pr_base
+            commits = commits[::-1]
             if not commits:
                 sys.exit(f"PR #{pr['number']} has no commits to apply")
             pr["applied"] = commits
