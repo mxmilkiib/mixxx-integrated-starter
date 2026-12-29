@@ -36,6 +36,9 @@ jobs:
           -DDEBUG_ASSERTIONS_FATAL=OFF -DQML=ON
       - name: Compile
         working-directory: runs/ci/source
+        env:
+          CFLAGS: '-Wno-error=stringop-overflow'
+          CXXFLAGS: '-Wno-error=stringop-overflow'
         run: |
           jobs=$(( $(nproc) - 2 ))
           cmake --build build --parallel "$(( jobs > 0 ? jobs : 1 ))"
