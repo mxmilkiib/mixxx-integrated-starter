@@ -22,8 +22,10 @@ def validate(manifest):
         raise ValueError("pull_requests must be an ordered list")
     seen = set()
     for pr in prs:
-        if not isinstance(pr, dict) or not pr.keys() <= {"number", "depends_on"}:
-            raise ValueError("Expected number and optional depends_on")
+        if not isinstance(pr, dict) or not pr.keys() <= {"number", "depends_on", "method"}:
+            raise ValueError("Expected number, optional depends_on and optional method")
+        if pr.get("method", "cherry-pick") not in ("cherry-pick", "merge"):
+            raise ValueError(f"Invalid method for PR: {pr}")
         number = pr.get("number")
         if type(number) is not int or number <= 0 or number in seen:
             raise ValueError(f"Invalid or duplicate PR number: {number}")
@@ -54,20 +56,42 @@ def integrate(manifest, output, upstream=UPSTREAM):
         "base": base,
         "base_sha": git("rev-parse", "refs/remotes/origin/base"),
         "pull_requests": [
-            {"number": n, "sha": git("rev-parse", f"refs/remotes/origin/pr/{n}")}
-            for n in numbers
+            {
+                "number": n,
+                "sha": git("rev-parse", f"refs/remotes/origin/pr/{n}"),
+                "method": pr.get("method", "cherry-pick"),
+            }
+            for n, pr in zip(numbers, manifest["pull_requests"])
         ],
     }
     record = output / "revisions.json"
     record.write_text(json.dumps(revisions, indent=2) + "\n")
     git("checkout", "--detach", revisions["base_sha"])
+    identity = ("-c", "user.name=mixxx-integrated-starter",
+                "-c", "user.email=build@localhost")
     for pr in revisions["pull_requests"]:
-        print(f"Merging #{pr['number']} at {pr['sha']}", flush=True)
-        git(
-            "-c", "user.name=mixxx-integrated-starter",
-            "-c", "user.email=build@localhost",
-            "merge", "--no-ff", "--no-edit", "--no-gpg-sign", pr["sha"],
-        )
+        if pr["method"] == "merge":
+            print(f"Merging #{pr['number']} at {pr['sha']}", flush=True)
+            git(*identity, "merge", "--no-ff", "--no-edit", "--no-gpg-sign", pr["sha"])
+        else:
+            mb = git("merge-base", revisions["base_sha"], pr["sha"])
+            pr["merge_base"] = mb
+            commits = git("rev-list", "--reverse", "--no-merges",
+                          f"{mb}..{pr['sha']}").splitlines()
+            if not commits:
+                sys.exit(f"PR #{pr['number']} has no commits to apply")
+            pr["applied"] = commits
+            print(f"Applying #{pr['number']} ({len(commits)} commits)", flush=True)
+            git("cherry-pick", "-n", *commits)
+            clean = subprocess.run(
+                ["git", "-C", str(source), "diff", "--cached", "--quiet"]
+            ).returncode == 0
+            if clean:
+                print(f"#{pr['number']}: no changes after applying; skipping commit")
+            else:
+                git(*identity, "commit", "--no-gpg-sign",
+                    "-m", f"Apply upstream PR #{pr['number']}")
+        record.write_text(json.dumps(revisions, indent=2) + "\n")
     revisions["tree"] = git("rev-parse", "HEAD^{tree}")
     record.write_text(json.dumps(revisions, indent=2) + "\n")
 

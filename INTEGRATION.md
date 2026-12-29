@@ -38,8 +38,11 @@ the process creates an output directory.
 1. Create a fresh repository. Never reuse an earlier candidate.
 2. Fetch the branch, tags and `refs/pull/<number>/head` together. Resolve
    the commits once and record them in `revisions.json`.
-3. Start at the detached base commit. Merge the recorded heads in order
-   without fast-forwarding. Git treats an already included head as a no-op.
+3. Start at the detached base commit. Apply each PR's own commits in order:
+   `merge-base(base, head)..head`, merge commits skipped, squashed into one
+   commit per PR. Set `"method": "merge"` on an entry to merge the head ref
+   instead - only suitable when the PR shares the manifest's base, since a
+   merge imports the PR's entire base divergence.
 4. Stop on the first error. On conflict, inspect the failed PR in the log
    and the local checkout if available. Change the selection or wait for
    an upstream fix, then start a new run. Never silently omit a PR.
