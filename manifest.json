@@ -1,4 +1,7 @@
 {
   "base": "main",
-  "pull_requests": []
+  "pull_requests": [
+    {"number": 16137},
+    {"number": 12387}
+  ]
 }
