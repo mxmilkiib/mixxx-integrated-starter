@@ -1,12 +1,12 @@
 {
-  "input_key": "c814b6f16d98c8f7b9e1079c5f413acda49996dabf7622d04b0eaf95d1d93e23",
+  "input_key": "d8ac3ad532a3106b558b65b53b792495e2182e8c38fa26618fdcfa1b16d7eb95",
   "status": "failure",
-  "run_id": 52997462542,
-  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/52997462542",
-  "updated_at": "2026-12-31T16:22:36.962636Z",
-  "next_retry_after": "2027-01-01T16:22:36.962636Z",
+  "run_id": 53004276500,
+  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/53004276500",
+  "updated_at": "2026-12-31T17:06:55.336462Z",
+  "next_retry_after": "2027-01-01T17:06:55.336462Z",
   "resolved_inputs": {
-    "input_key": "c814b6f16d98c8f7b9e1079c5f413acda49996dabf7622d04b0eaf95d1d93e23",
+    "input_key": "d8ac3ad532a3106b558b65b53b792495e2182e8c38fa26618fdcfa1b16d7eb95",
     "key_object": {
       "base": "main",
       "base_sha": "c639375e5bfe3a642beda3ee8a7572a26c51b11f",
@@ -74,12 +74,6 @@
         {
           "number": 17557,
           "sha": "6e93df066d6bfe19a2dc13ee4338b9e499580a57",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17141,
-          "sha": "478888996b19dadf8d0654df44d3f6683cd45866",
           "method": "auto",
           "depends_on": []
         },
