@@ -38,7 +38,9 @@ The tracked [manifest.json](manifest.json) is currently scoped to upstream
 `main`. The shortlist entries targeting `2.6` are preserved separately in
 [manifest-2.6.json](manifest-2.6.json) rather than being ported onto `main`.
 PRs #17139 and #17550 target `main` but are outside the active selection
-while GitHub reports them as conflicting against that branch.
+while GitHub reports them as conflicting against that branch. PR #17141 is
+also outside the selection while it depends on the removed
+`util/colorcomponents.h` helper and cannot compile against current `main`.
 
 ## Run on GitHub
 
