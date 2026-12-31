@@ -20,12 +20,29 @@ env:
   GIT_PAGER: cat
 
 jobs:
-  ubuntu:
+  assemble:
+    name: Assemble selected source
     runs-on: ubuntu-26.04
+    outputs:
+      artifact_slug: ${{ steps.inputs.outputs.artifact_slug }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Resolve manifest input
+        id: inputs
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+
+          manifest_input = os.environ.get("MANIFEST_INPUT", "manifest.json")
+          slug = re.sub(r"[^A-Za-z0-9]+", "-", manifest_input).strip("-").lower() or "manifest"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"artifact_slug={slug}\n")
+          PY
       - name: Assemble selected revisions
         env:
           MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
@@ -34,60 +51,29 @@ jobs:
         if: always() && hashFiles('runs/ci/revisions.json') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: source-revisions-${{ inputs.manifest || 'manifest.json' }}
+          name: source-revisions-${{ steps.inputs.outputs.artifact_slug }}
           path: runs/ci/revisions.json
-      - name: Install dependencies from the upstream base
-        working-directory: runs/ci/source
-        run: |
-          set -o pipefail
-          git show refs/remotes/origin/base:tools/debian_buildenv.sh | bash -e -s -- setup
-      - name: Configure
-        working-directory: runs/ci/source
-        run: >-
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          -DBUILD_TESTING=ON -DINSTALL_USER_UDEV_RULES=OFF
-          -DDEBUG_ASSERTIONS_FATAL=OFF -DQML=ON
-      - name: Compile
-        working-directory: runs/ci/source
-        env:
-          CFLAGS: '-Wno-error=stringop-overflow'
-          CXXFLAGS: '-Wno-error=stringop-overflow'
-        run: |
-          jobs=$(( $(nproc) - 2 ))
-          cmake --build build --parallel "$(( jobs > 0 ? jobs : 1 ))"
-      - name: Test
-        working-directory: runs/ci/source
-        run: ctest --test-dir build --no-tests=error --timeout 45 --output-on-failure
-      - name: Package
-        working-directory: runs/ci/source/build
-        run: cpack -G DEB
-      - uses: actions/upload-artifact@v7
-        with:
-          name: unofficial-mixxx-ubuntu-${{ inputs.manifest || 'manifest.json' }}
-          path: runs/ci/source/build/*.deb
-          if-no-files-found: error
-
-  release:
-    if: inputs.release == true
-    needs: ubuntu
-    runs-on: ubuntu-26.04
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: unofficial-mixxx-ubuntu-${{ inputs.manifest || 'manifest.json' }}
-          path: release-assets/package
-      - uses: actions/download-artifact@v7
-        with:
-          name: source-revisions-${{ inputs.manifest || 'manifest.json' }}
-          path: release-assets/revisions
-      - name: Prepare release metadata
-        id: metadata
+      - name: Prepare source artifact
         env:
           MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+          ARTIFACT_SLUG: ${{ steps.inputs.outputs.artifact_slug }}
         run: |
+          set -euo pipefail
+          mkdir -p assembled/base-tools
+          git -C runs/ci/source archive --format=tar.gz \
+            --output "$GITHUB_WORKSPACE/assembled/assembled-source.tar.gz" HEAD
+          git -C runs/ci/source show refs/remotes/origin/base:tools/debian_buildenv.sh \
+            > assembled/base-tools/debian_buildenv.sh
+          git -C runs/ci/source show refs/remotes/origin/base:tools/rpm_buildenv.sh \
+            > assembled/base-tools/rpm_buildenv.sh
+          chmod +x assembled/base-tools/*_buildenv.sh
+          (
+            cd assembled
+            sha256sum assembled-source.tar.gz > assembled-source.tar.gz.sha256
+          )
+          GIT_DESCRIBE=$(git -C runs/ci/source describe --tags --always --first-parent)
+          GIT_COMMIT_DATE=$(git -C runs/ci/source show --quiet --format=%cI --no-show-signature)
+          export GIT_DESCRIBE GIT_COMMIT_DATE
           python3 - <<'PY'
           import datetime
           import json
@@ -95,11 +81,176 @@ jobs:
           import pathlib
           import re
 
+          with open("runs/ci/revisions.json", encoding="utf-8") as f:
+              revisions = json.load(f)
+
+          cmake_text = pathlib.Path("runs/ci/source/CMakeLists.txt").read_text(encoding="utf-8")
+          version_match = re.search(r"project\(mixxx VERSION ([0-9]+(?:\.[0-9]+)*)", cmake_text)
+          if not version_match:
+              raise SystemExit("Mixxx version not found in CMakeLists.txt")
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          package_timestamp = now.strftime("%Y%m%d_%H%M")
+          metadata = {
+              "manifest": os.environ.get("MANIFEST_INPUT", "manifest.json"),
+              "artifact_slug": os.environ["ARTIFACT_SLUG"],
+              "assembled_at": now.isoformat(timespec="seconds"),
+              "package_timestamp": package_timestamp,
+              "mixxx_version": version_match.group(1),
+              "package_version": (
+                  f"{version_match.group(1)}_{package_timestamp}_{revisions['tree'][:10]}"
+              ),
+              "base": revisions["base"],
+              "base_sha": revisions["base_sha"],
+              "tree": revisions["tree"],
+              "git_describe": os.environ["GIT_DESCRIBE"],
+              "git_commit_date": os.environ["GIT_COMMIT_DATE"],
+          }
+          pathlib.Path("assembled/build-metadata.json").write_text(
+              json.dumps(metadata, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload assembled source
+        uses: actions/upload-artifact@v7
+        with:
+          name: assembled-source-${{ steps.inputs.outputs.artifact_slug }}
+          path: |
+            assembled/assembled-source.tar.gz
+            assembled/assembled-source.tar.gz.sha256
+            assembled/build-metadata.json
+            assembled/base-tools/debian_buildenv.sh
+            assembled/base-tools/rpm_buildenv.sh
+          if-no-files-found: error
+      - name: Upload build metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-metadata-${{ steps.inputs.outputs.artifact_slug }}
+          path: assembled/build-metadata.json
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.name }}
+    needs: assemble
+    runs-on: ubuntu-26.04
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 26.04 DEB and tarball
+            slug: ubuntu-26.04
+            package_kind: deb
+            container: ubuntu:26.04
+          - name: Fedora 45 RPM
+            slug: fedora-rpm
+            package_kind: rpm
+            container: fedora:45
+          - name: Manjaro stable package
+            slug: manjaro-stable
+            package_kind: pacman
+            container: manjarolinux/base:latest
+            manjaro_branch: stable
+          - name: Manjaro unstable package
+            slug: manjaro-unstable
+            package_kind: pacman
+            container: manjarolinux/base:latest
+            manjaro_branch: unstable
+    steps:
+      - name: Prepare Ubuntu container
+        if: matrix.package_kind == 'deb'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git gzip python3 sudo tar
+      - name: Prepare Fedora container
+        if: matrix.package_kind == 'rpm'
+        run: dnf install -y git python3 sudo tar gzip
+      - name: Prepare Manjaro container
+        if: matrix.package_kind == 'pacman'
+        run: |
+          set -euo pipefail
+          printf "Server = https://mirrors.manjaro.org/repo/%s/\$repo/\$arch\n" "${{ matrix.manjaro_branch }}" > /etc/pacman.d/mirrorlist
+          pacman -Syyu --noconfirm
+          pacman -S --noconfirm --needed base-devel git python cmake
+          id builder >/dev/null 2>&1 || useradd -m -s /bin/bash builder
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download assembled source
+        uses: actions/download-artifact@v8
+        with:
+          name: assembled-source-${{ needs.assemble.outputs.artifact_slug }}
+          path: assembled
+      - name: Extract and verify assembled source
+        run: |
+          set -euo pipefail
+          (
+            cd assembled
+            sha256sum -c assembled-source.tar.gz.sha256
+          )
+          mkdir -p mixxx-source dist
+          tar -xzf assembled/assembled-source.tar.gz -C mixxx-source
+      - name: Build, test and package
+        run: |
+          ./ci/build-linux.sh \
+            --kind "${{ matrix.package_kind }}" \
+            --manjaro-branch "${{ matrix.manjaro_branch }}" \
+            --source "$GITHUB_WORKSPACE/mixxx-source" \
+            --dist "$GITHUB_WORKSPACE/dist" \
+            --metadata "$GITHUB_WORKSPACE/assembled/build-metadata.json" \
+            --base-tools "$GITHUB_WORKSPACE/assembled/base-tools"
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: mixxx-packages-${{ needs.assemble.outputs.artifact_slug }}-${{ matrix.slug }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: inputs.release == true
+    needs: [assemble, build]
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download package artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: mixxx-packages-${{ needs.assemble.outputs.artifact_slug }}-*
+          path: release-assets/packages
+          merge-multiple: true
+      - name: Download input record
+        uses: actions/download-artifact@v8
+        with:
+          name: source-revisions-${{ needs.assemble.outputs.artifact_slug }}
+          path: release-assets/revisions
+      - name: Validate release files
+        run: |
+          set -euo pipefail
+          test -n "$(find release-assets/packages -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find release-assets/packages -maxdepth 1 -name '*.tar.gz' -print -quit)"
+          test -n "$(find release-assets/packages -maxdepth 1 -name '*.rpm' -print -quit)"
+          test "$(find release-assets/packages -maxdepth 1 -name '*.pkg.tar.zst' | wc -l)" -eq 2
+          test -f release-assets/revisions/revisions.json
+      - name: Prepare release metadata
+        id: metadata
+        env:
+          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+          ARTIFACT_SLUG: ${{ needs.assemble.outputs.artifact_slug }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+
           with open("release-assets/revisions/revisions.json", encoding="utf-8") as f:
               revisions = json.load(f)
 
           manifest = os.environ.get("MANIFEST_INPUT", "manifest.json")
-          slug = re.sub(r"[^A-Za-z0-9]+", "-", manifest).strip("-").lower() or "manifest"
+          slug = os.environ.get("ARTIFACT_SLUG") or "manifest"
           run_id = os.environ["GITHUB_RUN_ID"]
           timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
           base_short = revisions["base_sha"][:10]
@@ -122,8 +273,17 @@ jobs:
           - Result tree: `{revisions['tree']}`
           - Build process commit: `{os.environ['GITHUB_SHA']}`
           - Build run: [{run_id}]({run_url})
-          - Tests: CTest passed before packaging
+          - Tests: CTest passed before packaging in each build job
           - Pull requests: {pr_links}
+
+          ### Packages
+
+          - Ubuntu 26.04: `.deb` package and `.tar.gz` generic archive
+          - Fedora 45: `.rpm` package
+          - Manjaro stable: `.pkg.tar.zst` package with `_stable` in the version
+          - Manjaro unstable: `.pkg.tar.zst` package with `_unstable` in the version
+
+          All package jobs used the same assembled source archive. Choose the Manjaro package matching the branch reported by `pacman-mirrors --get-branch`.
 
           The Git tag points at the build-process commit used for this workflow run. The exact assembled Mixxx inputs are recorded in `revisions.json`; the tag does not contain the assembled Mixxx source.
           """
@@ -139,10 +299,11 @@ jobs:
           RELEASE_TITLE: ${{ steps.metadata.outputs.title }}
         run: |
           gh release create "$RELEASE_TAG" \
-            release-assets/package/*.deb \
+            release-assets/packages/* \
             release-assets/revisions/revisions.json \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "$RELEASE_TITLE" \
             --notes-file release-notes.md \
             --prerelease
+
