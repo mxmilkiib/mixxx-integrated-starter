@@ -205,7 +205,8 @@ jobs:
         if: matrix.package_kind == 'pacman'
         run: |
           set -euo pipefail
-          printf "Server = https://mirrors.manjaro.org/repo/%s/\$repo/\$arch\n" "${{ matrix.manjaro_branch }}" > /etc/pacman.d/mirrorlist
+          pacman-mirrors --api --set-branch "${{ matrix.manjaro_branch }}" --protocols https
+          pacman-mirrors --fasttrack 5 --timeout 5
           pacman -Syyu --noconfirm
           pacman -S --noconfirm --needed base-devel git python cmake
           id builder >/dev/null 2>&1 || useradd -m -s /bin/bash builder
