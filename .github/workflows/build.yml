@@ -237,6 +237,7 @@ jobs:
       - name: Prepare release metadata
         id: metadata
         env:
+          GH_TOKEN: ${{ github.token }}
           MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
           ARTIFACT_SLUG: ${{ needs.assemble.outputs.artifact_slug }}
         run: |
@@ -245,6 +246,7 @@ jobs:
           import json
           import os
           import pathlib
+          import subprocess
 
           with open("release-assets/revisions/revisions.json", encoding="utf-8") as f:
               revisions = json.load(f)
@@ -256,14 +258,47 @@ jobs:
           base_short = revisions["base_sha"][:10]
           tag = f"mixxx-integrated-{timestamp}-r{run_id}-{base_short}-{slug}"
           title = f"Mixxx integrated test build {timestamp} ({slug})"
-          pull_requests = revisions.get("pull_requests", [])
-          pr_links = ", ".join(
-              f"[mixxxdj/mixxx#{pr['number']}](https://github.com/mixxxdj/mixxx/pull/{pr['number']})"
-              for pr in pull_requests
-          ) or "none"
           run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}"
           base_url = f"https://github.com/mixxxdj/mixxx/commit/{revisions['base_sha']}"
 
+          def markdown_escape(text):
+              return text.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+
+          def plural(count, singular):
+              return singular if count == 1 else singular + "s"
+
+          def date_only(value):
+              return value[:10] if value else "unknown"
+
+          pr_lines = []
+          for pr in revisions.get("pull_requests", []):
+              number = pr["number"]
+              result = subprocess.run(
+                  ["gh", "api", f"repos/mixxxdj/mixxx/pulls/{number}"],
+                  check=True,
+                  stdout=subprocess.PIPE,
+                  text=True,
+              )
+              details = json.loads(result.stdout)
+              pr_title = markdown_escape(" ".join((details.get("title") or "untitled").split()))
+              url = details.get("html_url", f"https://github.com/mixxxdj/mixxx/pull/{number}")
+              created = date_only(details.get("created_at"))
+              updated = date_only(details.get("updated_at"))
+              comments = details.get("comments") or 0
+              review_comments = details.get("review_comments") or 0
+              commits = details.get("commits") or 0
+              review_suffix = ""
+              if review_comments:
+                  review_suffix = f" (+{review_comments} review {plural(review_comments, 'comment')})"
+              pr_lines.append(
+                  f"- [#{number} - {pr_title}]({url}) - created {created}, "
+                  f"last updated {updated}, {comments} {plural(comments, 'comment')}"
+                  f"{review_suffix}, {commits} {plural(commits, 'commit')}"
+              )
+          if not pr_lines:
+              pr_lines.append("- None")
+
+          pull_requests = "\n".join(pr_lines)
           notes = f"""## Unofficial test build
 
           This prerelease was built from upstream Mixxx plus the selected pull requests. It is not an official Mixxx release.
@@ -274,7 +309,6 @@ jobs:
           - Build process commit: `{os.environ['GITHUB_SHA']}`
           - Build run: [{run_id}]({run_url})
           - Tests: CTest passed before packaging in each build job
-          - Pull requests: {pr_links}
 
           ### Packages
 
@@ -285,7 +319,11 @@ jobs:
 
           All package jobs used the same assembled source archive. Choose the Manjaro package matching the branch reported by `pacman-mirrors --get-branch`.
 
-          The Git tag points at the build-process commit used for this workflow run. The exact assembled Mixxx inputs are recorded in `revisions.json`; the tag does not contain the assembled Mixxx source.
+          ### Pull requests
+
+          {pull_requests}
+
+          PR metadata was fetched when this prerelease was created. The Git tag points at the build-process commit used for this workflow run. The exact assembled Mixxx inputs are recorded in `revisions.json`; the tag does not contain the assembled Mixxx source.
           """
           pathlib.Path("release-notes.md").write_text(notes, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
