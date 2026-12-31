@@ -1,5 +1,7 @@
 name: Build Mixxx
 on:
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       manifest:
@@ -21,47 +23,74 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mixxx-build
+  cancel-in-progress: false
+
 env:
   GIT_PAGER: cat
 
 jobs:
-  assemble:
-    name: Assemble selected source
+  check:
+    name: Resolve upstream inputs
     runs-on: ubuntu-26.04
     outputs:
-      artifact_slug: ${{ steps.inputs.outputs.artifact_slug }}
+      artifact_slug: ${{ steps.resolve.outputs.artifact_slug }}
+      input_key: ${{ steps.resolve.outputs.input_key }}
+      should_build: ${{ steps.resolve.outputs.should_build }}
+      release_enabled: ${{ steps.resolve.outputs.release_enabled }}
+      pages_enabled: ${{ steps.resolve.outputs.pages_enabled }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Resolve manifest input
-        id: inputs
+      - name: Resolve upstream inputs
+        id: resolve
         env:
-          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import os
-          import re
+          python3 integrate.py --check --manifest "${{ inputs.manifest || 'manifest.json' }}"
+          python3 ci/check-upstream.py \
+            --manifest "${{ inputs.manifest || 'manifest.json' }}" \
+            --repository "$GITHUB_REPOSITORY" \
+            --output automation \
+            --event-name "$GITHUB_EVENT_NAME" \
+            --release-enabled "${{ inputs.release != false }}" \
+            --pages-enabled "${{ inputs.pages != false }}"
+      - name: Upload pinned inputs
+        if: steps.resolve.outputs.should_build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pinned-inputs-${{ steps.resolve.outputs.artifact_slug }}
+          path: automation/*
+          if-no-files-found: error
 
-          manifest_input = os.environ.get("MANIFEST_INPUT", "manifest.json")
-          slug = re.sub(r"[^A-Za-z0-9]+", "-", manifest_input).strip("-").lower() or "manifest"
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"artifact_slug={slug}\n")
-          PY
+  assemble:
+    name: Assemble selected source
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download pinned inputs
+        uses: actions/download-artifact@v8
+        with:
+          name: pinned-inputs-${{ needs.check.outputs.artifact_slug }}
+          path: automation
       - name: Assemble selected revisions
-        env:
-          MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
-        run: python3 integrate.py --output runs/ci --manifest "$MANIFEST_INPUT"
+        run: python3 integrate.py --output runs/ci --manifest automation/pinned-manifest.json
       - name: Record inputs even on merge failure
         if: always() && hashFiles('runs/ci/revisions.json') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: source-revisions-${{ steps.inputs.outputs.artifact_slug }}
+          name: source-revisions-${{ needs.check.outputs.artifact_slug }}
           path: runs/ci/revisions.json
       - name: Prepare source artifact
         env:
           MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
-          ARTIFACT_SLUG: ${{ steps.inputs.outputs.artifact_slug }}
+          ARTIFACT_SLUG: ${{ needs.check.outputs.artifact_slug }}
         run: |
           set -euo pipefail
           mkdir -p assembled/base-tools
@@ -119,7 +148,7 @@ jobs:
       - name: Upload assembled source
         uses: actions/upload-artifact@v7
         with:
-          name: assembled-source-${{ steps.inputs.outputs.artifact_slug }}
+          name: assembled-source-${{ needs.check.outputs.artifact_slug }}
           path: |
             assembled/assembled-source.tar.gz
             assembled/assembled-source.tar.gz.sha256
@@ -130,13 +159,13 @@ jobs:
       - name: Upload build metadata
         uses: actions/upload-artifact@v7
         with:
-          name: build-metadata-${{ steps.inputs.outputs.artifact_slug }}
+          name: build-metadata-${{ needs.check.outputs.artifact_slug }}
           path: assembled/build-metadata.json
           if-no-files-found: error
 
   build:
     name: ${{ matrix.name }}
-    needs: assemble
+    needs: [check, assemble]
     runs-on: ubuntu-26.04
     container: ${{ matrix.container }}
     strategy:
@@ -185,7 +214,7 @@ jobs:
       - name: Download assembled source
         uses: actions/download-artifact@v8
         with:
-          name: assembled-source-${{ needs.assemble.outputs.artifact_slug }}
+          name: assembled-source-${{ needs.check.outputs.artifact_slug }}
           path: assembled
       - name: Extract and verify assembled source
         run: |
@@ -208,13 +237,13 @@ jobs:
       - name: Upload packages
         uses: actions/upload-artifact@v7
         with:
-          name: mixxx-packages-${{ needs.assemble.outputs.artifact_slug }}-${{ matrix.slug }}
+          name: mixxx-packages-${{ needs.check.outputs.artifact_slug }}-${{ matrix.slug }}
           path: dist/*
           if-no-files-found: error
 
   release:
-    if: inputs.release == true
-    needs: [assemble, build]
+    if: needs.check.outputs.release_enabled == 'true'
+    needs: [check, assemble, build]
     runs-on: ubuntu-26.04
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}
@@ -226,13 +255,13 @@ jobs:
       - name: Download package artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: mixxx-packages-${{ needs.assemble.outputs.artifact_slug }}-*
+          pattern: mixxx-packages-${{ needs.check.outputs.artifact_slug }}-*
           path: release-assets/packages
           merge-multiple: true
       - name: Download input record
         uses: actions/download-artifact@v8
         with:
-          name: source-revisions-${{ needs.assemble.outputs.artifact_slug }}
+          name: source-revisions-${{ needs.check.outputs.artifact_slug }}
           path: release-assets/revisions
       - name: Validate release files
         run: |
@@ -247,7 +276,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MANIFEST_INPUT: ${{ inputs.manifest || 'manifest.json' }}
-          ARTIFACT_SLUG: ${{ needs.assemble.outputs.artifact_slug }}
+          ARTIFACT_SLUG: ${{ needs.check.outputs.artifact_slug }}
         run: |
           python3 - <<'PY'
           import datetime
@@ -355,8 +384,8 @@ jobs:
 
   pages:
     name: Publish build report
-    if: inputs.pages == true
-    needs: [assemble, release]
+    if: needs.check.outputs.pages_enabled == 'true'
+    needs: [check, assemble, release]
     runs-on: ubuntu-26.04
     concurrency:
       group: pages
@@ -376,12 +405,12 @@ jobs:
       - name: Download input record
         uses: actions/download-artifact@v8
         with:
-          name: source-revisions-${{ needs.assemble.outputs.artifact_slug }}
+          name: source-revisions-${{ needs.check.outputs.artifact_slug }}
           path: report-input/revisions
       - name: Download build metadata
         uses: actions/download-artifact@v8
         with:
-          name: build-metadata-${{ needs.assemble.outputs.artifact_slug }}
+          name: build-metadata-${{ needs.check.outputs.artifact_slug }}
           path: report-input/metadata
       - name: Render report
         env:
@@ -406,3 +435,50 @@ jobs:
       - name: Deploy Pages report
         id: deployment
         uses: actions/deploy-pages@v5
+
+  finalize-automation:
+    name: Record automation state
+    if: always() && needs.check.outputs.should_build == 'true'
+    needs: [check, assemble, build, release, pages]
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download pinned inputs
+        uses: actions/download-artifact@v8
+        with:
+          name: pinned-inputs-${{ needs.check.outputs.artifact_slug }}
+          path: automation
+      - name: Record automation result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSEMBLE_RESULT: ${{ needs.assemble.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+          PAGES_RESULT: ${{ needs.pages.result }}
+          RELEASE_ENABLED: ${{ needs.check.outputs.release_enabled }}
+          PAGES_ENABLED: ${{ needs.check.outputs.pages_enabled }}
+          INPUT_KEY: ${{ needs.check.outputs.input_key }}
+        run: |
+          set -euo pipefail
+          status=success
+          if [ "$ASSEMBLE_RESULT" != success ] || [ "$BUILD_RESULT" != success ]; then
+            status=failure
+          fi
+          if [ "$RELEASE_ENABLED" = true ] && [ "$RELEASE_RESULT" != success ]; then
+            status=failure
+          fi
+          if [ "$PAGES_ENABLED" = true ] && [ "$PAGES_RESULT" != success ]; then
+            status=failure
+          fi
+          python3 ci/update-automation-state.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --input-key "$INPUT_KEY" \
+            --status "$status" \
+            --run-id "$GITHUB_RUN_ID" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --resolved-inputs automation/resolved-inputs.json
