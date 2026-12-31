@@ -12,6 +12,11 @@ on:
         default: true
         required: true
         type: boolean
+      pages:
+        description: 'Publish a GitHub Pages report after the prerelease'
+        default: true
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -211,6 +216,9 @@ jobs:
     if: inputs.release == true
     needs: [assemble, build]
     runs-on: ubuntu-26.04
+    outputs:
+      tag: ${{ steps.metadata.outputs.tag }}
+      title: ${{ steps.metadata.outputs.title }}
     permissions:
       actions: read
       contents: write
@@ -345,3 +353,56 @@ jobs:
             --notes-file release-notes.md \
             --prerelease
 
+  pages:
+    name: Publish build report
+    if: inputs.pages == true
+    needs: [assemble, release]
+    runs-on: ubuntu-26.04
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download input record
+        uses: actions/download-artifact@v8
+        with:
+          name: source-revisions-${{ needs.assemble.outputs.artifact_slug }}
+          path: report-input/revisions
+      - name: Download build metadata
+        uses: actions/download-artifact@v8
+        with:
+          name: build-metadata-${{ needs.assemble.outputs.artifact_slug }}
+          path: report-input/metadata
+      - name: Render report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+          RELEASE_TITLE: ${{ needs.release.outputs.title }}
+        run: |
+          python3 ci/render-build-report.py \
+            --revisions report-input/revisions/revisions.json \
+            --metadata report-input/metadata/build-metadata.json \
+            --output report \
+            --repository "$GITHUB_REPOSITORY" \
+            --run-id "$GITHUB_RUN_ID" \
+            --release-tag "$RELEASE_TAG" \
+            --release-title "$RELEASE_TITLE"
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - name: Upload Pages report
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: report
+      - name: Deploy Pages report
+        id: deployment
+        uses: actions/deploy-pages@v5
