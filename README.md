@@ -42,6 +42,12 @@ while GitHub reports them as conflicting against that branch. PR #17141 is
 also outside the selection while it depends on the removed
 `util/colorcomponents.h` helper and cannot compile against current `main`.
 
+Some upstream PRs rewrite the same code and cannot coexist in one tree.
+Within each such pair the active selection currently keeps #17558 and #17564
+over #15126 and the #17557 beat-detection speedup, the #14099 effect-tail fix
+over the #16148 bandpass reverb, #16268 AutoDJ end markers over the #15462
+hotcue count column, and #17808 stem editing over the #15952 rating sync.
+
 ## Run on GitHub
 
 Once the workflow is on the default branch, enable Actions. It polls upstream
