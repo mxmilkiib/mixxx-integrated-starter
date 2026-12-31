@@ -1,10 +1,9 @@
 {
   "input_key": "730f63300fb4f25bdde19040d32a965d5a8fc735f9dd380726643b66ba297d3d",
-  "status": "failure",
+  "status": "success",
   "run_id": 53005339125,
   "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/53005339125",
-  "updated_at": "2026-12-31T17:48:27.854427Z",
-  "next_retry_after": "2027-01-01T17:48:27.854427Z",
+  "updated_at": "2026-12-31T17:51:24.315812Z",
   "resolved_inputs": {
     "input_key": "730f63300fb4f25bdde19040d32a965d5a8fc735f9dd380726643b66ba297d3d",
     "key_object": {
