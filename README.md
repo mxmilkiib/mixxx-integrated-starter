@@ -27,10 +27,12 @@ alone. For example, with illustrative PR numbers:
 }
 ```
 
-List prerequisites first. Remove an entry to exclude it. Each run follows
-the current branch and PR heads, not the revisions from the previous run.
-Review the selected code before building. PRs can change between runs and
-can execute code during configuration, compilation and testing.
+List prerequisites first. Remove an entry to exclude it. Local assembly
+follows the current branch and PR heads. GitHub Actions resolves those heads
+at the start of a run, pins them in a generated manifest, and stops if they
+move before assembly. Review the selected code before building. PRs can change
+between runs and can execute code during configuration, compilation and
+testing.
 
 The tracked [manifest.json](manifest.json) is currently scoped to upstream
 `main`. The shortlist entries targeting `2.6` are preserved separately in
@@ -40,10 +42,12 @@ while GitHub reports them as conflicting against that branch.
 
 ## Run on GitHub
 
-Once the workflow is on the default branch, enable Actions and select
-**Actions > Build Mixxx > Run workflow**. The [workflow](.github/workflows/build.yml)
-assembles the selected source once, then uses that exact tree for every package
-job. After successful tests it produces:
+Once the workflow is on the default branch, enable Actions. It polls upstream
+every six hours, builds when the pinned upstream inputs or build process change,
+and can always be forced manually through **Actions > Build Mixxx > Run
+workflow**. The [workflow](.github/workflows/build.yml) assembles the selected
+source once, then uses that exact tree for every package job. After successful
+tests it produces:
 
 - a `.deb` and a generic `.tar.gz` in an Ubuntu 26.04 container
 - a `.rpm` in a Fedora 45 container
@@ -61,6 +65,12 @@ the pull requests used in the build, and provides a sortable and filterable
 table of the other open upstream pull requests. Disable the `pages` input to
 skip that publication. The report currently follows prerelease creation, so an
 artifact-only run does not publish it.
+
+The automation records the outcome for each exact input set on the
+`automation-state` branch. An exact successful input set is not rebuilt; a
+failure is retried after twenty-four hours unless upstream or the build process
+changes first. Manual runs always build. This branch is operational metadata,
+not part of the selection.
 
 This is a test build, not an official release. Use a disposable environment for
 testing rather than replacing a working DJ setup.

@@ -23,30 +23,40 @@ never change the selected PRs or the pass criteria.
 
 To create another selection, change only the manifest. To run the same
 selection elsewhere, keep the manifest and change the execution environment.
-Two runs can resolve different commits if a branch or PR moves. Compare the
-revision records before attributing a difference to the machines.
+Local runs can resolve different commits if a branch or PR moves. GitHub
+Actions pins the resolved commits before assembly and refuses the run if they
+move. Compare the revision records before attributing a difference to the
+machines.
 
 ## Instance
 
 The manifest alone selects a branch of `mixxxdj/mixxx` and an ordered list
 of PR numbers. Dependencies assert ordering, not automatic inclusion.
-Unknown fields, duplicate PRs and missing or late prerequisites fail before
-the process creates an output directory.
+Generated automation manifests may also pin `base_sha` and each PR `sha`;
+those pins are exactness checks, not selections. Unknown fields, duplicate
+PRs and missing or late prerequisites fail before the process creates an
+output directory.
 
 ## Assembly
 
 1. Create a fresh repository. Never reuse an earlier candidate.
 2. Fetch the branch, tags and `refs/pull/<number>/head` together. Resolve
    the commits once and record them in `revisions.json`.
-3. Start at the detached base commit. Apply each PR's own commits in order,
-   squashed into one commit per PR. The commit range is measured from
-   `merge-base(base, head)`, so a stale PR targeting that base contributes
+3. Start at the detached base commit. Entries default to `"method": "auto"`.
+   If the PR branch contains merge commits and every merged-in parent is
+   already in the selected base, or already in the receiving side of that PR
+   branch, the assembler merges the PR head and preserves the contributor's
+   existing merge resolution. Otherwise it applies the PR's own non-merge
+   commits in order, squashed into one commit per PR. The commit range is
+   measured from `merge-base(base, head)`, so a stale PR targeting that base
+   contributes
    only its own commits. A selection is scoped to one upstream target branch.
    Porting a PR created for another target branch is outside this process;
-   use a separate manifest with that branch as its base instead. Merge
-   commits in the range are skipped. Set `"method": "merge"` on an entry to
-   merge the head ref instead - only suitable when the PR shares the
-   manifest's base, since a merge imports the PR's entire base divergence.
+   use a separate manifest with that branch as its base instead. Set
+   `"method": "cherry-pick"` to forbid use of a branch merge resolution, or
+   `"method": "merge"` to require a merge. Explicit merge mode is only
+   suitable when the PR shares the manifest's base, since a merge imports the
+   PR's entire base divergence.
 4. Stop on the first error. On conflict, inspect the failed PR in the log
    and the local checkout if available. Change the selection or wait for
    an upstream fix, then start a new run. Never silently omit a PR.
@@ -66,6 +76,18 @@ record and the version metadata needed for packaging. Every package job
 downloads and verifies the same archive, so the packages cannot diverge if a
 PR branch moves while the matrix is running.
 
+The hosted workflow runs every six hours and on manual dispatch. Its first job
+resolves the configured base and PR heads without fetching the source tree,
+writes a generated manifest containing exact `base_sha` and PR `sha` pins, and
+creates an input key from those pins, the package publication choices and the
+build-process files. Assembly uses the generated manifest and fails rather than
+substituting a moved ref. A final trusted job records the result on the
+`automation-state` branch. Exact successful inputs are not rebuilt; failed
+inputs are retried after twenty-four hours unless the pins or process change
+first. Manual dispatch always forces a build. Conflicts still stop the run -
+the automation records and schedules work but does not invent semantic
+resolutions.
+
 The Ubuntu 26.04 container builds a `.deb` and a generic `.tar.gz`. A Fedora 45
 container builds an `.rpm`. Two Manjaro containers build `.pkg.tar.zst`
 packages, one using the stable repository branch and one using unstable. Ubuntu
@@ -79,7 +101,8 @@ and revision record. Its notes list each selected PR with the title, creation
 date, last update date, comment count and commit count reported by the GitHub
 API at publication time. That token is not present in the untrusted assembly
 or build jobs, no external publishing secrets are required, and the workflow
-does not push source changes.
+does not push source changes. Its only repository write outside releases is
+operational metadata on `automation-state`.
 
 When the `pages` input is also enabled, a final job renders a static build
 report and deploys it with GitHub Pages. The report links the release assets,
