@@ -1,0 +1,109 @@
+{
+  "input_key": "ff9be25c48e62c5973d9a738c999592a2844962ba60b5ebda11e998ac0c8e21a",
+  "status": "failure",
+  "run_id": 52996477453,
+  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/52996477453",
+  "updated_at": "2026-12-31T16:12:12.293858Z",
+  "next_retry_after": "2027-01-01T16:12:12.293858Z",
+  "resolved_inputs": {
+    "input_key": "ff9be25c48e62c5973d9a738c999592a2844962ba60b5ebda11e998ac0c8e21a",
+    "key_object": {
+      "base": "main",
+      "base_sha": "c639375e5bfe3a642beda3ee8a7572a26c51b11f",
+      "pull_requests": [
+        {
+          "number": 15126,
+          "sha": "3b6deefa6eb27ff13e1c9dba3b112532dee63365",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17799,
+          "sha": "fec001d0435d63145a4f999522084a1b26557d42",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17807,
+          "sha": "e779384b7ee786412e71b1aef6993f433e52138d",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16735,
+          "sha": "ff88197a17f400880137f46b18ad4015e6de675e",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17606,
+          "sha": "d70c0729aadd6f2d644fe014f8f0ead8920470cd",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17454,
+          "sha": "5f4ea849e319806e5432b30ee8a4d323dd91af64",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17481,
+          "sha": "9d35a4c3b00a201d703633c3a6be9d1ea438854c",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16929,
+          "sha": "2a5f689bacb5295ca63dbf27a02537ef894a6bcf",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17338,
+          "sha": "035541dcf6c9588a3ee4a29313cd33c3c60f25eb",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16796,
+          "sha": "ed78f80bc1047e67cf53be0d429a31341b5039c1",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17557,
+          "sha": "6e93df066d6bfe19a2dc13ee4338b9e499580a57",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17141,
+          "sha": "478888996b19dadf8d0654df44d3f6683cd45866",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17841,
+          "sha": "470fac806556e7fff9c3709bea6b4dd5b8c681ff",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 15902,
+          "sha": "ca2d43712ee632b7e3a413abe76a07ad8758093f",
+          "method": "auto",
+          "depends_on": []
+        }
+      ],
+      "process": "94a69a0218899a91ea9310bf6b420f5397901b774af13279190086ccca3b5031",
+      "release": true,
+      "pages": true
+    },
+    "decision": {
+      "should_build": true,
+      "reason": "manual dispatch",
+      "event_name": "workflow_dispatch"
+    }
+  }
+}
