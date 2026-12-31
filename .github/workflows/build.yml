@@ -106,7 +106,8 @@ jobs:
             sha256sum assembled-source.tar.gz > assembled-source.tar.gz.sha256
           )
           GIT_DESCRIBE=$(git -C runs/ci/source describe --tags --always --first-parent)
-          GIT_COMMIT_DATE=$(git -C runs/ci/source show --quiet --format=%cI --no-show-signature)
+          GIT_COMMIT_TIMESTAMP=$(git -C runs/ci/source show --quiet --format=%ct --no-show-signature)
+          GIT_COMMIT_DATE=$(date -u -d "@$GIT_COMMIT_TIMESTAMP" '+%Y-%m-%dT%H:%M:%S+00:00')
           export GIT_DESCRIBE GIT_COMMIT_DATE
           python3 - <<'PY'
           import datetime
