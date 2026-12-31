@@ -141,12 +141,8 @@ cmake -S "$source_dir" -B "$build_dir" \
     -DGIT_DESCRIBE="$git_describe" \
     -DGIT_COMMIT_DATE="$git_commit_date"
 
-jobs=$(( $(nproc) - 2 ))
-if ((jobs < 1)); then
-    jobs=1
-fi
-cmake --build "$build_dir" --parallel "$jobs"
-ctest --test-dir "$build_dir" --no-tests=error --timeout 45 --output-on-failure
+cmake --build "$build_dir" --parallel "$(nproc)"
+ctest --test-dir "$build_dir" --no-tests=error --timeout 45 --output-on-failure --parallel 3
 
 case "$kind" in
     deb)
