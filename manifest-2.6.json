@@ -15,7 +15,7 @@
     {"number": 17366},
     {"number": 16749},
     {"number": 17821},
-    {"number": 17353},
+    {"number": 17353, "patches": [{"path": "patches/17353-testfile-fixture.patch", "sha256": "18b75b14c70f2acec151758db1558a10d964d4010e5163adb311536c63a3ab8e"}]},
     {"number": 17852},
     {"number": 17810},
     {"number": 17848},

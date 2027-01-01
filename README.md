@@ -50,6 +50,15 @@ over #15126 and the #17557 beat-detection speedup, the #14099 effect-tail fix
 over the #16148 bandpass reverb, #16268 AutoDJ end markers over the #15462
 hotcue count column, and #17808 stem editing over the #15952 rating sync.
 
+Small drift that textual merging cannot surface - a stale PR referencing a
+renamed fixture, for example - can be plastered over with compat patches
+committed under [patches/](patches) and pinned per PR by sha256 in the
+manifest. A patch that stops applying because the fix landed upstream is
+skipped with a warning to drop it; one that rots stops the run for
+re-curation. PR #17353 currently carries such a patch adapting its test to
+the fixture names upstream renamed after the PR branched. See
+[INTEGRATION.md](INTEGRATION.md) for the exact semantics.
+
 ## Run on GitHub
 
 Once the workflow is on the default branch, enable Actions. The

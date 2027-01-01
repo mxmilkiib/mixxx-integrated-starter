@@ -1,0 +1,18 @@
+Adapt upstream PR #17353 to the renamed test fixture
+
+Upstream c1afde6173 reworked the test data names and dropped the kTestFile
+constants from globaltrackcache_test.cpp after the PR branched. The PR head
+compiles because its base still has the constants, but merging it into
+current 2.6 does not. Drop this patch when the PR is rebased upstream.
+diff --git a/src/test/globaltrackcache_test.cpp b/src/test/globaltrackcache_test.cpp
+--- a/src/test/globaltrackcache_test.cpp
++++ b/src/test/globaltrackcache_test.cpp
+@@ -245,7 +245,7 @@ TEST_F(GlobalTrackCacheTest, discardIncompleteTrack) {
+         // synchronously on this (the cache's) thread. This must not
+         // deadlock on the cache mutex.
+         auto resolver = GlobalTrackCacheResolver(
+-                mixxx::FileAccess(mixxx::FileInfo(getTestDir().filePath(kTestFile))));
++                mixxx::FileAccess(mixxx::FileInfo(getTestFile(QStringLiteral(".flac")))));
+         EXPECT_EQ(GlobalTrackCacheLookupResult::Miss, resolver.getLookupResult());
+         EXPECT_TRUE(static_cast<bool>(resolver.getTrack()));
+     }
