@@ -67,6 +67,7 @@ def input_key_object(manifest, pinned, root, release_enabled, pages_enabled):
                 "sha": pinned_pr["sha"],
                 "method": original.get("method", "auto"),
                 "depends_on": original.get("depends_on", []),
+                "patches": original.get("patches", []),
             }
         )
     return {

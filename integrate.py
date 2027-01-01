@@ -9,13 +9,32 @@ import sys
 
 UPSTREAM = "https://github.com/mixxxdj/mixxx.git"
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
+SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
 def valid_sha(value):
     return isinstance(value, str) and SHA_PATTERN.fullmatch(value) is not None
 
 
-def validate(manifest):
+def validate_patch(entry, number, root):
+    if not isinstance(entry, dict) or set(entry) != {"path", "sha256"}:
+        raise ValueError(f"Expected path and sha256 for a patch of PR #{number}")
+    path = entry["path"]
+    parts = Path(path).parts
+    if not isinstance(path, str) or not parts or parts[0] != "patches" or ".." in parts or Path(path).is_absolute():
+        raise ValueError(f"Patch paths must live in the patches directory: {path}")
+    if not isinstance(entry["sha256"], str) or not SHA256_PATTERN.fullmatch(entry["sha256"]):
+        raise ValueError(f"Expected a full lowercase sha256 for patch {path}")
+    import hashlib
+    patch_file = root / path
+    if not patch_file.is_file():
+        raise ValueError(f"Patch file does not exist: {path}")
+    digest = hashlib.sha256(patch_file.read_bytes()).hexdigest()
+    if digest != entry["sha256"]:
+        raise ValueError(f"Patch {path} hashes to {digest} - update the manifest pin")
+
+
+def validate(manifest, root=Path.cwd()):
     if not isinstance(manifest, dict):
         raise ValueError("Expected a manifest object")
     keys = set(manifest)
@@ -32,8 +51,8 @@ def validate(manifest):
         raise ValueError("pull_requests must be an ordered list")
     seen = set()
     for pr in prs:
-        if not isinstance(pr, dict) or not pr.keys() <= {"number", "sha", "depends_on", "method"}:
-            raise ValueError("Expected number, optional sha, optional depends_on and optional method")
+        if not isinstance(pr, dict) or not pr.keys() <= {"number", "sha", "depends_on", "method", "patches"}:
+            raise ValueError("Expected number, optional sha, depends_on, method and patches")
         if pr.get("method", "auto") not in ("auto", "cherry-pick", "merge"):
             raise ValueError(f"Invalid method for PR: {pr}")
         number = pr.get("number")
@@ -44,11 +63,17 @@ def validate(manifest):
         deps = pr.get("depends_on", [])
         if not isinstance(deps, list) or any(type(d) is not int or d not in seen for d in deps):
             raise ValueError(f"PR #{number} requires its dependencies earlier in the list")
+        patches = pr.get("patches", [])
+        if not isinstance(patches, list):
+            raise ValueError(f"Expected a list of patches for PR #{number}")
+        for entry in patches:
+            validate_patch(entry, number, root)
         seen.add(number)
 
 
-def integrate(manifest, output, upstream=UPSTREAM):
-    validate(manifest)
+def integrate(manifest, output, upstream=UPSTREAM, patch_root=None):
+    patch_root = patch_root or Path.cwd()
+    validate(manifest, patch_root)
     output.mkdir(parents=True)
     source = output / "source"
     subprocess.run(["git", "init", "-q", str(source)], check=True)
@@ -84,14 +109,15 @@ def integrate(manifest, output, upstream=UPSTREAM):
         if expected_sha and resolved_sha != expected_sha:
             sys.exit(f"PR #{n} moved from pinned {expected_sha} to {resolved_sha}")
         requested_method = pr.get("method", "auto")
-        pull_requests.append(
-            {
-                "number": n,
-                "sha": expected_sha or resolved_sha,
-                "requested_method": requested_method,
-                "method": requested_method,
-            }
-        )
+        entry = {
+            "number": n,
+            "sha": expected_sha or resolved_sha,
+            "requested_method": requested_method,
+            "method": requested_method,
+        }
+        if "patches" in pr:
+            entry["patches"] = pr["patches"]
+        pull_requests.append(entry)
 
     revisions = {
         "upstream": upstream,
@@ -171,6 +197,32 @@ def integrate(manifest, output, upstream=UPSTREAM):
             else:
                 git(*identity, "commit", "--no-gpg-sign",
                     "-m", f"Apply upstream PR #{pr['number']}")
+        for entry in pr.get("patches", []):
+            patch_file = str(patch_root / entry["path"])
+            applies = subprocess.run(
+                ["git", "-C", str(source), "apply", "--check", patch_file],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ).returncode == 0
+            record_entry = {"path": entry["path"], "sha256": entry["sha256"]}
+            if applies:
+                git("apply", "--index", patch_file)
+                git(*identity, "commit", "--no-gpg-sign",
+                    "-m", f"Apply compat patch for PR #{pr['number']}: {Path(entry['path']).name}")
+                record_entry["status"] = "applied"
+                print(f"#{pr['number']}: applied compat patch {entry['path']}", flush=True)
+            else:
+                already = subprocess.run(
+                    ["git", "-C", str(source), "apply", "--reverse", "--check", patch_file],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                ).returncode == 0
+                if already:
+                    record_entry["status"] = "stale-upstream"
+                    print(f"WARNING #{pr['number']}: patch {entry['path']} is already upstream"
+                          " - drop it from the manifest", flush=True)
+                else:
+                    sys.exit(f"Compat patch {entry['path']} for PR #{pr['number']} neither"
+                             " applies nor is already upstream - re-curate or drop it")
+            pr.setdefault("applied_patches", []).append(record_entry)
         record.write_text(json.dumps(revisions, indent=2) + "\n")
     revisions["tree"] = git("rev-parse", "HEAD^{tree}")
     record.write_text(json.dumps(revisions, indent=2) + "\n")
@@ -185,10 +237,11 @@ def main():
     args = parser.parse_args()
     try:
         manifest = json.loads(args.manifest.read_text())
+        patch_root = args.manifest.resolve().parent
         if args.check:
-            validate(manifest)
+            validate(manifest, patch_root)
         else:
-            integrate(manifest, args.output)
+            integrate(manifest, args.output, patch_root=patch_root)
     except subprocess.CalledProcessError as error:
         sys.exit(error.output or str(error))
     except (ValueError, OSError) as error:

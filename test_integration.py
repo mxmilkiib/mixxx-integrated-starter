@@ -17,7 +17,7 @@ class IntegrationTest(unittest.TestCase):
         self.output = self.root / "run"
         self.manifest = {"base": "main", "pull_requests": []}
         subprocess.run(["git", "init", "--bare", "-q", self.upstream], check=True)
-        def commit(ref, mark, path, content, parent=None):
+        def commit(ref, mark, path, content, parent=None, extra=None):
             result = (
                 f"commit {ref}\nmark :{mark}\n"
                 f"committer Fixture <test@localhost> {1700000000 + mark} +0000\n"
@@ -25,13 +25,18 @@ class IntegrationTest(unittest.TestCase):
             )
             if parent is not None:
                 result += f"from :{parent}\n"
-            return result + f"M 100644 inline {path}\ndata {len(content)}\n{content}\n\n"
+            result += f"M 100644 inline {path}\ndata {len(content)}\n{content}\n"
+            if extra is not None:
+                xpath, xcontent = extra
+                result += f"M 100644 inline {xpath}\ndata {len(xcontent)}\n{xcontent}\n"
+            return result + "\n"
 
         history = (
             commit("refs/heads/main", 1, "track", "base")
             + commit("refs/pull/10/head", 2, "track", "first", parent=1)
             + commit("refs/pull/20/head", 3, "track", "second", parent=1)
-            + commit("refs/heads/main", 4, "main-advance", "main", parent=1)
+            + commit("refs/heads/main", 4, "main-advance", "main", parent=1,
+                     extra=("compat-marker", "patched\n"))
         )
         subprocess.run(
             ["git", "-C", self.upstream, "fast-import", "--quiet"],
@@ -39,7 +44,77 @@ class IntegrationTest(unittest.TestCase):
         )
 
     def assemble(self):
-        integrate(self.manifest, self.output, str(self.upstream))
+        integrate(self.manifest, self.output, str(self.upstream), patch_root=self.root)
+
+    def add_patch(self, filename, body):
+        import hashlib
+        patches_dir = self.root / "patches"
+        patches_dir.mkdir(exist_ok=True)
+        (patches_dir / filename).write_text(body)
+        digest = hashlib.sha256(body.encode()).hexdigest()
+        return {"path": f"patches/{filename}", "sha256": digest}
+
+    def test_compat_patch_applied(self):
+        entry = self.add_patch("extra.patch", (
+            "diff --git a/compat-extra b/compat-extra\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/compat-extra\n"
+            "@@ -0,0 +1 @@\n"
+            "+extra\n"
+        ))
+        self.manifest["pull_requests"] = [{"number": 10, "patches": [entry]}]
+        self.assemble()
+        self.assertEqual((self.output / "source/compat-extra").read_text(), "extra\n")
+        record = json.loads((self.output / "revisions.json").read_text())
+        patch_record = record["pull_requests"][0]["applied_patches"][0]
+        self.assertEqual(patch_record["status"], "applied")
+        self.assertIn("tree", record)
+
+    def test_compat_patch_stale_upstream_warns_and_continues(self):
+        entry = self.add_patch("stale.patch", (
+            "diff --git a/compat-marker b/compat-marker\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/compat-marker\n"
+            "@@ -0,0 +1 @@\n"
+            "+patched\n"
+        ))
+        self.manifest["pull_requests"] = [{"number": 10, "patches": [entry]}]
+        self.assemble()
+        record = json.loads((self.output / "revisions.json").read_text())
+        patch_record = record["pull_requests"][0]["applied_patches"][0]
+        self.assertEqual(patch_record["status"], "stale-upstream")
+        self.assertIn("tree", record)
+
+    def test_compat_patch_rotted_fails(self):
+        entry = self.add_patch("rotted.patch", (
+            "diff --git a/track b/track\n"
+            "--- a/track\n"
+            "+++ b/track\n"
+            "@@ -1 +1 @@\n"
+            "-nonexistent-context\n"
+            "+replacement\n"
+        ))
+        self.manifest["pull_requests"] = [{"number": 10, "patches": [entry]}]
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble()
+        self.assertIn("re-curate or drop", str(failure.exception))
+
+    def test_patch_hash_mismatch_reports_correct_digest(self):
+        entry = self.add_patch("extra.patch", (
+            "diff --git a/compat-extra b/compat-extra\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/compat-extra\n"
+            "@@ -0,0 +1 @@\n"
+            "+extra\n"
+        ))
+        entry["sha256"] = "0" * 64
+        self.manifest["pull_requests"] = [{"number": 10, "patches": [entry]}]
+        with self.assertRaises(ValueError) as failure:
+            self.assemble()
+        self.assertIn("update the manifest pin", str(failure.exception))
 
     def test_stale_pr_success_and_no_reuse(self):
         self.manifest["pull_requests"] = [{"number": 10}]

@@ -62,6 +62,20 @@ output directory.
    files in the log and leaves no partial merge state behind. Change the
    selection or wait for an upstream fix, then start a new run. Never
    silently omit a PR.
+5. Compat patches plaster over small drift that textual merging cannot
+   surface, such as a renamed fixture a stale PR still references. A patch
+   lives in `patches/`, carries a header explaining the drift it repairs
+   and when to drop it, and is pinned in the manifest entry by sha256.
+   After the PR's own commits apply, each patch is checked three ways:
+   applying cleanly means the drift is still real and the patch is
+   committed; applying in reverse means the fix landed upstream and the
+   patch is skipped with a loud warning to drop it; neither means the
+   context rotted and the run stops for re-curation. Patches are for
+   small, exactly-understood drift. Anything larger belongs upstream or
+   in the selection itself.
+6. Record the final Git tree ID only after all merges succeed. It identifies
+   the source contents independently of temporary merge commit timestamps.
+   It does not certify a passing build or a byte-identical package.
 5. Record the final Git tree ID only after all merges succeed. It identifies
    the source contents independently of temporary merge commit timestamps.
    It does not certify a passing build or a byte-identical package.
