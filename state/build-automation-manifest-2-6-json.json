@@ -1,0 +1,139 @@
+{
+  "input_key": "a2f5f6f4f96d67a8ff93eea81ef40becac30f460ed3b7a3a874562c26beb5c27",
+  "status": "failure",
+  "run_id": 53156629695,
+  "run_url": "https://github.com/mxmilkiib/mixxx-integration-starter/actions/runs/53156629695",
+  "updated_at": "2027-01-01T15:42:18.873095Z",
+  "next_retry_after": "2027-01-02T15:42:18.873095Z",
+  "resolved_inputs": {
+    "input_key": "a2f5f6f4f96d67a8ff93eea81ef40becac30f460ed3b7a3a874562c26beb5c27",
+    "key_object": {
+      "base": "2.6",
+      "base_sha": "3efdf3c5fe3fface0e2865757e896a4625b1320f",
+      "pull_requests": [
+        {
+          "number": 17644,
+          "sha": "7a0e017c50fe7c6598ffef54499fc9c16202a447",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17786,
+          "sha": "937406f7e854c0f9f8b2a43999473096f3c1c21b",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17538,
+          "sha": "e67b46f4610d727892f903b85ee9bd57931aec85",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17587,
+          "sha": "5e91be9dbfb8ec1188b3cc199659e2705e59018f",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17537,
+          "sha": "bcdf7a2d68f409c7db91c040366d7f470f9eccbf",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16586,
+          "sha": "789a48236dba79abee51d3d9d420169b3f8de84f",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17089,
+          "sha": "46243e226bbc95b67df6fedb3e82d5f3eec7bfee",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17479,
+          "sha": "f1753f7c20e9f1b0270f73bc69d7b480c6610496",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17465,
+          "sha": "36fb4da98b9c47e18a141e65662e996b399c149b",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17007,
+          "sha": "294c5381ff75d3c620a4dff79633e937f8af35b4",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17197,
+          "sha": "c4a060298ea95ae6d22ae19ff89e7477e4309318",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17366,
+          "sha": "59be955e0a7d1c97a11e3e3c28d4a1022abe9a92",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16749,
+          "sha": "ad0da914b4c175ac4366f233773739514e98b460",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17821,
+          "sha": "7c572801d2891d00d44daae7caa4d77a1308dce9",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17353,
+          "sha": "12f633cfd012c3b148a709d95422d7bff409de84",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17852,
+          "sha": "bc7451fcb020e1815d75172d5097d8cc54586890",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17810,
+          "sha": "0f2a7dae7719dd75623e653089dadb0b1e0c785c",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17848,
+          "sha": "faa5a74ca8ef7750b5d5657246ade3205dbbd72e",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17835,
+          "sha": "561b3af5d911ad6fc48a073af8455b10ef0aea67",
+          "method": "auto",
+          "depends_on": []
+        }
+      ],
+      "process": "a29048d5a5d1b3ed85af2a9cb52fcaa1327fad50cf525d2b9c65ece0a231e12a",
+      "release": true,
+      "pages": true
+    },
+    "decision": {
+      "should_build": true,
+      "reason": "manual dispatch",
+      "event_name": "workflow_dispatch"
+    }
+  }
+}
