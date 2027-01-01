@@ -1,4 +1,4 @@
-# mixxx-integrated-starter - host runbook (<hostname>)
+# mixxx-integration-starter - host runbook (<hostname>)
 
 Last updated: YYYY-MM-DD
 

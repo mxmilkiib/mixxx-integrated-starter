@@ -102,7 +102,7 @@ def integrate(manifest, output, upstream=UPSTREAM):
     record = output / "revisions.json"
     record.write_text(json.dumps(revisions, indent=2) + "\n")
     git("checkout", "--detach", revisions["base_sha"])
-    identity = ("-c", "user.name=mixxx-integrated-starter",
+    identity = ("-c", "user.name=mixxx-integration-starter",
                 "-c", "user.email=build@localhost")
 
     def merge_pr(pr):
