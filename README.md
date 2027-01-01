@@ -41,6 +41,8 @@ PRs #17139 and #17550 target `main` but are outside the active selection
 while GitHub reports them as conflicting against that branch. PR #17141 is
 also outside the selection while it depends on the removed
 `util/colorcomponents.h` helper and cannot compile against current `main`.
+PR #16094 is outside the selection while its engine spin-up ramp fails eight
+upstream engine buffer and sync tests that encode the un-ramped behavior.
 
 Some upstream PRs rewrite the same code and cannot coexist in one tree.
 Within each such pair the active selection currently keeps #17558 and #17564
