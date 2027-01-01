@@ -98,8 +98,12 @@ def gh_api(endpoint):
     return json.loads(result.stdout)
 
 
-def read_state(repository):
-    endpoint = f"repos/{repository}/contents/{STATE_PATH}?ref={STATE_BRANCH}"
+def state_path(slug):
+    return f"state/build-automation-{slug}.json"
+
+
+def read_state(repository, path):
+    endpoint = f"repos/{repository}/contents/{path}?ref={STATE_BRANCH}"
     data = gh_api(endpoint)
     if not data:
         return None
@@ -158,7 +162,10 @@ def main():
 
     key_object = input_key_object(manifest, pinned, Path.cwd(), release_enabled, pages_enabled)
     key = input_key(key_object)
-    state = read_state(args.repository)
+
+    slug_source = manifest_path.name
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", slug_source).strip("-").lower() or "manifest"
+    state = read_state(args.repository, state_path(slug))
 
     force = args.event_name == "workflow_dispatch"
     should_build = True
@@ -180,9 +187,6 @@ def main():
             else:
                 reason = "retrying after the failure backoff"
 
-    slug_source = manifest_path.name
-    slug = re.sub(r"[^A-Za-z0-9]+", "-", slug_source).strip("-").lower() or "manifest"
-
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "pinned-manifest.json").write_text(
         json.dumps(pinned, indent=2) + "\n",
@@ -203,6 +207,7 @@ def main():
     )
 
     write_output("artifact_slug", slug)
+    write_output("state_path", state_path(slug))
     write_output("input_key", key)
     write_output("should_build", should_build)
     write_output("reason", reason)

@@ -1,7 +1,5 @@
 name: Build Mixxx
 on:
-  schedule:
-    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       manifest:
@@ -24,8 +22,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: mixxx-build
-  cancel-in-progress: false
+  group: mixxx-build-${{ inputs.manifest || 'manifest.json' }}
+  cancel-in-progress: true
 
 env:
   GIT_PAGER: cat
@@ -36,6 +34,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       artifact_slug: ${{ steps.resolve.outputs.artifact_slug }}
+      state_path: ${{ steps.resolve.outputs.state_path }}
       input_key: ${{ steps.resolve.outputs.input_key }}
       should_build: ${{ steps.resolve.outputs.should_build }}
       release_enabled: ${{ steps.resolve.outputs.release_enabled }}
@@ -479,6 +478,7 @@ jobs:
           fi
           python3 ci/update-automation-state.py \
             --repository "$GITHUB_REPOSITORY" \
+            --state-path "${{ needs.check.outputs.state_path }}" \
             --input-key "$INPUT_KEY" \
             --status "$status" \
             --run-id "$GITHUB_RUN_ID" \

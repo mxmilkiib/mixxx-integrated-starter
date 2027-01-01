@@ -52,6 +52,7 @@ def ensure_state_branch(repository):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repository", required=True)
+    parser.add_argument("--state-path", default=STATE_PATH)
     parser.add_argument("--input-key", required=True)
     parser.add_argument("--status", choices=("success", "failure"), required=True)
     parser.add_argument("--run-id", required=True)
@@ -75,7 +76,7 @@ def main():
     if args.resolved_inputs and args.resolved_inputs.is_file():
         state["resolved_inputs"] = json.loads(args.resolved_inputs.read_text())
 
-    content_endpoint = f"repos/{args.repository}/contents/{STATE_PATH}"
+    content_endpoint = f"repos/{args.repository}/contents/{args.state_path}"
     existing = gh_api(f"{content_endpoint}?ref={STATE_BRANCH}", allow_missing=True)
     encoded = base64.b64encode((json.dumps(state, indent=2) + "\n").encode()).decode()
     payload = {
