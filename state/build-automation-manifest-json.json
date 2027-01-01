@@ -1,0 +1,216 @@
+{
+  "input_key": "e16b38e8b1c8d1b1e1e7a9a58142090efc2a21c94908d5cbceb0857feb089316",
+  "status": "success",
+  "run_id": 53071953626,
+  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/53071953626",
+  "updated_at": "2027-01-01T02:26:48.230339Z",
+  "resolved_inputs": {
+    "input_key": "e16b38e8b1c8d1b1e1e7a9a58142090efc2a21c94908d5cbceb0857feb089316",
+    "key_object": {
+      "base": "main",
+      "base_sha": "c639375e5bfe3a642beda3ee8a7572a26c51b11f",
+      "pull_requests": [
+        {
+          "number": 17558,
+          "sha": "6bf926a9b8c6414fcd873777df0d6986b9690f39",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17564,
+          "sha": "046b2185e14be24cdb8d2f897fdf74e969ea58f8",
+          "method": "merge",
+          "depends_on": []
+        },
+        {
+          "number": 17799,
+          "sha": "fec001d0435d63145a4f999522084a1b26557d42",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17807,
+          "sha": "e779384b7ee786412e71b1aef6993f433e52138d",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16735,
+          "sha": "ff88197a17f400880137f46b18ad4015e6de675e",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17606,
+          "sha": "d70c0729aadd6f2d644fe014f8f0ead8920470cd",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17454,
+          "sha": "5f4ea849e319806e5432b30ee8a4d323dd91af64",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17481,
+          "sha": "9d35a4c3b00a201d703633c3a6be9d1ea438854c",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16929,
+          "sha": "2a5f689bacb5295ca63dbf27a02537ef894a6bcf",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17338,
+          "sha": "035541dcf6c9588a3ee4a29313cd33c3c60f25eb",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16796,
+          "sha": "ed78f80bc1047e67cf53be0d429a31341b5039c1",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17841,
+          "sha": "470fac806556e7fff9c3709bea6b4dd5b8c681ff",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 15902,
+          "sha": "ca2d43712ee632b7e3a413abe76a07ad8758093f",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16093,
+          "sha": "68119cb84c3bbc6c4e78eec926b1db85139a2b6b",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17729,
+          "sha": "5ed4c63d04365d9fc6668141da65abde1d4dc668",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17814,
+          "sha": "1f689a30c9b6401eb65ecffed08380d5f54dcf09",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 10840,
+          "sha": "0e3595f3d6bc85aa9e74ccf84947437661805877",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16375,
+          "sha": "c0a6d8267aeea0f53b9b717af07a66cdbe3cca41",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 14099,
+          "sha": "0d535e6fa317c55e7a3a519a19354005db97c8a5",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16189,
+          "sha": "ebed68c9de818b5d0b657bba235be13c244b2941",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17493,
+          "sha": "08a343551e7f821e8d896057b4901ac33e5207e5",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17552,
+          "sha": "f510399a72edf8565d8ef5c81d6f6be286ac55af",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17533,
+          "sha": "72e4621cf5fb0f062eef3c951efc4fe44df3aea1",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16268,
+          "sha": "1ca86fe28493edf8e0ed832a8897662b68e347b7",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17021,
+          "sha": "941e5444382bba2fe2d84d129ac7469150d9194c",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17620,
+          "sha": "e010c4ba38b09c41f825ec0232613ccca2f18201",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17808,
+          "sha": "ea684043d3aed79b89302e74e9e283de17f34351",
+          "method": "merge",
+          "depends_on": []
+        },
+        {
+          "number": 17722,
+          "sha": "c59e9e3081c703b7e3dc200a4a731644abaa2045",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 16584,
+          "sha": "22aea84b50e59a0695f919de64285f539472b9b0",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17834,
+          "sha": "c458b83c9b485d2e1ba2515ae2b0c3e7814dd194",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17740,
+          "sha": "44586df786191b4f4ac8e7889617f2fbe9834840",
+          "method": "auto",
+          "depends_on": []
+        },
+        {
+          "number": 17731,
+          "sha": "4e53cb6beaaca1753a1bfffdb61d19a16f92b819",
+          "method": "auto",
+          "depends_on": []
+        }
+      ],
+      "process": "03e8a5ffa9205e9b3147266367bc7d30519d0e1bf5906694fc617a1c9f6d6389",
+      "release": true,
+      "pages": true
+    },
+    "decision": {
+      "should_build": true,
+      "reason": "manual dispatch",
+      "event_name": "workflow_dispatch"
+    }
+  }
+}
