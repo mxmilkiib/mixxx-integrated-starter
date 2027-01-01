@@ -57,9 +57,11 @@ output directory.
    `"method": "merge"` to require a merge. Explicit merge mode is only
    suitable when the PR shares the manifest's base, since a merge imports the
    PR's entire base divergence.
-4. Stop on the first error. On conflict, inspect the failed PR in the log
-   and the local checkout if available. Change the selection or wait for
-   an upstream fix, then start a new run. Never silently omit a PR.
+4. Stop on the first error. Cherry-picked PRs are probed with
+   `git merge-tree` before application, so a conflict names the affected
+   files in the log and leaves no partial merge state behind. Change the
+   selection or wait for an upstream fix, then start a new run. Never
+   silently omit a PR.
 5. Record the final Git tree ID only after all merges succeed. It identifies
    the source contents independently of temporary merge commit timestamps.
    It does not certify a passing build or a byte-identical package.

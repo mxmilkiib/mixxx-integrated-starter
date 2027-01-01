@@ -60,12 +60,18 @@ class IntegrationTest(unittest.TestCase):
 
     def test_conflict_records_inputs_but_no_candidate(self):
         self.manifest["pull_requests"] = [{"number": 10}, {"number": 20, "depends_on": [10]}]
-        with self.assertRaises(subprocess.CalledProcessError) as failure:
+        with self.assertRaises(SystemExit) as failure:
             self.assemble()
-        self.assertIn("CONFLICT", failure.exception.output)
+        message = str(failure.exception)
+        self.assertIn("conflicts with the integrated tree", message)
+        self.assertIn("track", message)
         record = json.loads((self.output / "revisions.json").read_text())
         self.assertEqual([pr["number"] for pr in record["pull_requests"]], [10, 20])
         self.assertNotIn("tree", record)
+        unmerged = subprocess.check_output(
+            ["git", "-C", self.output / "source", "ls-files", "-u"], text=True
+        )
+        self.assertEqual(unmerged, "")
 
     def test_auto_uses_compatible_merge_resolution(self):
         work = self.root / "work"

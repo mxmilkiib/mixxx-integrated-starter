@@ -150,6 +150,17 @@ def integrate(manifest, output, upstream=UPSTREAM):
                 sys.exit(f"PR #{pr['number']} has no commits to apply")
             pr["applied"] = commits
             pr["method"] = "cherry-pick"
+            probe = subprocess.run(
+                ["git", "-C", str(source), "merge-tree", "--write-tree",
+                 f"--merge-base={mb}", "HEAD", pr["sha"]],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            if probe.returncode == 1:
+                conflicts = [line for line in probe.stdout.splitlines() if line.startswith("CONFLICT")]
+                detail = "\n  ".join(conflicts) or "unresolvable content"
+                sys.exit(f"PR #{pr['number']} conflicts with the integrated tree:\n  {detail}")
+            if probe.returncode != 0:
+                sys.exit(f"PR #{pr['number']} probe failed: {probe.stderr.strip()}")
             print(f"Applying #{pr['number']} ({len(commits)} commits)", flush=True)
             git("cherry-pick", "-n", *commits)
             clean = subprocess.run(
