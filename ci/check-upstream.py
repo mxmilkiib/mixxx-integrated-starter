@@ -193,6 +193,15 @@ def main():
         json.dumps(pinned, indent=2) + "\n",
         encoding="utf-8",
     )
+    # Compat patch bits are inputs too: copy referenced patches next to the
+    # pinned manifest so assembly resolves them from the pinned inputs alone.
+    import shutil
+    for original in manifest["pull_requests"]:
+        for patch in original.get("patches", []):
+            source = Path.cwd() / patch["path"]
+            target = args.output / patch["path"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
     resolved = {
         "input_key": key,
         "key_object": key_object,
