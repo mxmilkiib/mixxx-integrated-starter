@@ -1,182 +1,92 @@
 {
-  "input_key": "824871e118fbc81f7d555f909375a0a519c0fa9e7d219670c5e07a9f68af7055",
+  "input_key": "16da631c4c8ba5fd4d6743a71adaf6def3d1696150b0099b6d252921767eb5a3",
   "status": "failure",
-  "run_id": 53056326431,
-  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/53056326431",
-  "updated_at": "2027-01-01T00:07:49.198588Z",
-  "next_retry_after": "2027-01-02T00:07:49.198588Z",
+  "run_id": 53057748688,
+  "run_url": "https://github.com/mxmilkiib/mixxx-integrated-starter/actions/runs/53057748688",
+  "updated_at": "2027-01-01T00:44:01.864182Z",
+  "next_retry_after": "2027-01-02T00:44:01.864182Z",
   "resolved_inputs": {
-    "input_key": "824871e118fbc81f7d555f909375a0a519c0fa9e7d219670c5e07a9f68af7055",
+    "input_key": "16da631c4c8ba5fd4d6743a71adaf6def3d1696150b0099b6d252921767eb5a3",
     "key_object": {
-      "base": "main",
-      "base_sha": "c639375e5bfe3a642beda3ee8a7572a26c51b11f",
+      "base": "2.6",
+      "base_sha": "3efdf3c5fe3fface0e2865757e896a4625b1320f",
       "pull_requests": [
         {
-          "number": 17558,
-          "sha": "6bf926a9b8c6414fcd873777df0d6986b9690f39",
+          "number": 17644,
+          "sha": "7a0e017c50fe7c6598ffef54499fc9c16202a447",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17564,
-          "sha": "046b2185e14be24cdb8d2f897fdf74e969ea58f8",
-          "method": "merge",
-          "depends_on": []
-        },
-        {
-          "number": 17799,
-          "sha": "fec001d0435d63145a4f999522084a1b26557d42",
+          "number": 17786,
+          "sha": "937406f7e854c0f9f8b2a43999473096f3c1c21b",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17807,
-          "sha": "e779384b7ee786412e71b1aef6993f433e52138d",
+          "number": 17538,
+          "sha": "e67b46f4610d727892f903b85ee9bd57931aec85",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 16735,
-          "sha": "ff88197a17f400880137f46b18ad4015e6de675e",
+          "number": 17587,
+          "sha": "5e91be9dbfb8ec1188b3cc199659e2705e59018f",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17606,
-          "sha": "d70c0729aadd6f2d644fe014f8f0ead8920470cd",
+          "number": 17537,
+          "sha": "bcdf7a2d68f409c7db91c040366d7f470f9eccbf",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17454,
-          "sha": "5f4ea849e319806e5432b30ee8a4d323dd91af64",
+          "number": 16586,
+          "sha": "789a48236dba79abee51d3d9d420169b3f8de84f",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17481,
-          "sha": "9d35a4c3b00a201d703633c3a6be9d1ea438854c",
+          "number": 17089,
+          "sha": "46243e226bbc95b67df6fedb3e82d5f3eec7bfee",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 16929,
-          "sha": "2a5f689bacb5295ca63dbf27a02537ef894a6bcf",
+          "number": 17479,
+          "sha": "f1753f7c20e9f1b0270f73bc69d7b480c6610496",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17338,
-          "sha": "035541dcf6c9588a3ee4a29313cd33c3c60f25eb",
+          "number": 17465,
+          "sha": "36fb4da98b9c47e18a141e65662e996b399c149b",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 16796,
-          "sha": "ed78f80bc1047e67cf53be0d429a31341b5039c1",
+          "number": 17007,
+          "sha": "294c5381ff75d3c620a4dff79633e937f8af35b4",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 17841,
-          "sha": "470fac806556e7fff9c3709bea6b4dd5b8c681ff",
+          "number": 17197,
+          "sha": "c4a060298ea95ae6d22ae19ff89e7477e4309318",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 15902,
-          "sha": "ca2d43712ee632b7e3a413abe76a07ad8758093f",
+          "number": 17366,
+          "sha": "59be955e0a7d1c97a11e3e3c28d4a1022abe9a92",
           "method": "auto",
           "depends_on": []
         },
         {
-          "number": 16093,
-          "sha": "68119cb84c3bbc6c4e78eec926b1db85139a2b6b",
+          "number": 16749,
+          "sha": "ad0da914b4c175ac4366f233773739514e98b460",
           "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17729,
-          "sha": "5ed4c63d04365d9fc6668141da65abde1d4dc668",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17814,
-          "sha": "1f689a30c9b6401eb65ecffed08380d5f54dcf09",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 10840,
-          "sha": "0e3595f3d6bc85aa9e74ccf84947437661805877",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 16094,
-          "sha": "edbf58a0d35e78f325f118fcd4c1b6b9292022ae",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 16375,
-          "sha": "c0a6d8267aeea0f53b9b717af07a66cdbe3cca41",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 14099,
-          "sha": "0d535e6fa317c55e7a3a519a19354005db97c8a5",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 16189,
-          "sha": "ebed68c9de818b5d0b657bba235be13c244b2941",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17493,
-          "sha": "08a343551e7f821e8d896057b4901ac33e5207e5",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17552,
-          "sha": "f510399a72edf8565d8ef5c81d6f6be286ac55af",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17533,
-          "sha": "72e4621cf5fb0f062eef3c951efc4fe44df3aea1",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 16268,
-          "sha": "1ca86fe28493edf8e0ed832a8897662b68e347b7",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17021,
-          "sha": "941e5444382bba2fe2d84d129ac7469150d9194c",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17620,
-          "sha": "e010c4ba38b09c41f825ec0232613ccca2f18201",
-          "method": "auto",
-          "depends_on": []
-        },
-        {
-          "number": 17808,
-          "sha": "ea684043d3aed79b89302e74e9e283de17f34351",
-          "method": "merge",
           "depends_on": []
         }
       ],
