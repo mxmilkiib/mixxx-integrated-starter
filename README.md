@@ -52,12 +52,15 @@ hotcue count column, and #17808 stem editing over the #15952 rating sync.
 
 ## Run on GitHub
 
-Once the workflow is on the default branch, enable Actions. It polls upstream
-every six hours, builds when the pinned upstream inputs or build process change,
-and can always be forced manually through **Actions > Build Mixxx > Run
-workflow**. The [workflow](.github/workflows/build.yml) assembles the selected
-source once, then uses that exact tree for every package job. After successful
-tests it produces:
+Once the workflow is on the default branch, enable Actions. The
+[scheduler](.github/workflows/automation.yml) dispatches a build for each
+tracked manifest every six hours; each builds only when its pinned upstream
+inputs or the build process change. Builds can always be forced manually
+through **Actions > Build Mixxx > Run workflow**. Runs of the same manifest
+cancel a superseded run already in progress; runs of different manifests
+proceed independently. The [workflow](.github/workflows/build.yml) assembles
+the selected source once, then uses that exact tree for every package job.
+After successful tests it produces:
 
 - a `.deb` and a generic `.tar.gz` in an Ubuntu 26.04 container
 - a `.rpm` in a Fedora 45 container
@@ -77,10 +80,10 @@ skip that publication. The report currently follows prerelease creation, so an
 artifact-only run does not publish it.
 
 The automation records the outcome for each exact input set on the
-`automation-state` branch. An exact successful input set is not rebuilt; a
-failure is retried after twenty-four hours unless upstream or the build process
-changes first. Manual runs always build. This branch is operational metadata,
-not part of the selection.
+`automation-state` branch, in a per-manifest state file. An exact successful
+input set is not rebuilt; a failure is retried after twenty-four hours unless
+upstream or the build process changes first. Manual runs always build. This
+branch is operational metadata, not part of the selection.
 
 This is a test build, not an official release. Use a disposable environment for
 testing rather than replacing a working DJ setup.
